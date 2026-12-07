@@ -22,29 +22,46 @@ public static class CategoriesEndpoints
 
         // Endpoint Registration
 
-        group.MapPost("/", Create);
+        group.MapPost("/", Create)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("/", GetAll);
 
         group.MapGet("/{id:int}", GetById)
-            .WithName("GetCategoryById");
+            .WithName("GetCategoryById")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id:int}", Update)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapDelete("/{id}", Delete)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<Results<CreatedAtRoute<Category>,Conflict,BadRequest>> Create(Category category)
+    private static async Task<Results<CreatedAtRoute<Category>,ProblemHttpResult>> Create(Category category)
     {
         if(string.IsNullOrWhiteSpace(category.Name))
         {
-            return TypedResults.BadRequest();
+            return TypedResults.Problem(
+                detail: "The category name cannot be blank",
+                statusCode: StatusCodes.Status400BadRequest);
         }
 
         if(_categories.Any(existingCategory => existingCategory.Id == category.Id))
         {
-            return TypedResults.Conflict();
+            return TypedResults.Problem(
+                detail: $"A category with Id {category.Id} already exists.",
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         if (_categories.Any(existingCategory => existingCategory.Name == category.Name))
         {
-            return TypedResults.Conflict();
+            return TypedResults.Problem(
+                detail: $"A category with Name {category.Name} already exists.",
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         _categories.Add(category);
@@ -62,16 +79,64 @@ public static class CategoriesEndpoints
         return TypedResults.Ok(categories);
     }
 
-    private static async Task<Results<Ok<Category>,NotFound>> GetById(int id)
+    private static async Task<Results<Ok<Category>,ProblemHttpResult>> GetById(int id)
     {
         var category = _categories.FirstOrDefault(category => category.Id == id);
 
         if (category is null)
         {
-            return TypedResults.NotFound();
+            return TypedResults.Problem(
+                detail: $"A category with id {id} was not found in the database.",
+                statusCode: StatusCodes.Status404NotFound);
         }
 
         return TypedResults.Ok(category);
+    }
+
+    private static async Task<Results<Ok<Category>, ProblemHttpResult>> Update(int id, Category updatedCategory) 
+    {
+        if (string.IsNullOrWhiteSpace(updatedCategory.Name))
+        {
+            return TypedResults.Problem(
+                detail: "The category name cannot be blank",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var existingCategory = _categories.FirstOrDefault(category => category.Id == id);
+
+        if (existingCategory is null) 
+        {
+            return TypedResults.Problem(
+                detail: $"A category with id {id} could not be found.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (_categories.Any(existingCategory => existingCategory.Name == updatedCategory.Name))
+        {
+            return TypedResults.Problem(
+                detail: $"A category with Name {updatedCategory.Name} already exists.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        existingCategory.Name = updatedCategory.Name;
+
+        return TypedResults.Ok(existingCategory);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Delete(int id)
+    {
+        var categoryToDelete = _categories.FirstOrDefault(category => category.Id == id);
+
+        if (categoryToDelete is null)
+        {
+            return TypedResults.Problem(
+                detail: $"A category with id {id} could not be found.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        _categories.Remove(categoryToDelete);
+
+        return TypedResults.NoContent();
     }
 }
 
@@ -94,5 +159,7 @@ public static class CategoriesEndpoints
 //    It will never need to be mocked
 
 // Produces is specific to minimal API's. Controllers use attributes instead.
+
+// You can also return a 204 No Content from a PUT method.
 
 // ------------------------------------------------------------------------------------------------
