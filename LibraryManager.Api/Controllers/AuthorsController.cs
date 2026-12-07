@@ -77,4 +77,67 @@ public class AuthorsController : ControllerBase
 
         return Ok(author);
     }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(Author), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<Author>> Update(int id, Author author)
+    {
+        if (string.IsNullOrWhiteSpace(author.FirstName))
+        {
+            return Problem
+            (
+                detail: "An Author cannot have a blank first name.",
+                statusCode: StatusCodes.Status400BadRequest
+            );
+        }
+
+        if (string.IsNullOrWhiteSpace(author.LastName))
+        {
+            return Problem
+            (
+                detail: "An Author cannot have a blank last name.",
+                statusCode: StatusCodes.Status400BadRequest
+            );
+        }
+
+        var existingAuthor = _authors.FirstOrDefault(author => author.Id == id);
+
+        if (existingAuthor is null)
+        {
+            return Problem
+            (
+                detail: $"An Author with id {id} could not be found.",
+                statusCode: StatusCodes.Status404NotFound
+            );
+        }
+
+        existingAuthor.FirstName = author.FirstName;
+        existingAuthor.LastName = author.LastName;
+        existingAuthor.YearOfBirth = author.YearOfBirth;
+
+        return Ok(existingAuthor);
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var author = _authors.FirstOrDefault(author => author.Id == id);
+
+        if (author is null)
+        {
+            return Problem
+            (
+                detail: $"An Author with id {id} could not be found.",
+                statusCode: StatusCodes.Status404NotFound
+            );
+        }
+
+        _authors.Remove(author);
+
+        return NoContent();
+    }
 }
