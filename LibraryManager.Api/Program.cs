@@ -1,4 +1,5 @@
 using LibraryManager.Api.Endpoints;
+using Scalar.AspNetCore;
 
 // ------------------------------------------------------------------------------------------------
 // Application Entry Point
@@ -21,6 +22,8 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();

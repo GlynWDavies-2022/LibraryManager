@@ -1,11 +1,12 @@
-@LibraryManager.Api_HostAddress = http://localhost:5269
+@LibraryManager.Api_HostAddress = https://localhost:7141
 
 GET {{LibraryManager.Api_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
 
-GET {{LibraryManager.Api_HostAddress}}/weatherforecast/
+GET {{LibraryManager.Api_HostAddress}}/api/categories
 Accept: application/json
 
 ###
+
