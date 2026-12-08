@@ -1,5 +1,7 @@
-﻿using LibraryManager.Api.Entities;
+﻿using LibraryManager.Api.DataAccess;
+using LibraryManager.Api.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManager.Api.Endpoints;
 
@@ -7,12 +9,12 @@ public static class CategoriesEndpoints
 {
     // Fake Data
 
-    private static List<Category> _categories = 
-        [
-            new Category { Id = 1, Name = "Thrillers"},
-            new Category { Id = 2, Name = "Autobiographies"},
-            new Category { Id = 3, Name = "Sport"}
-        ];
+    // private static List<Category> _categories = 
+    //    [
+    //        new Category { Id = 1, Name = "Thrillers"},
+    //        new Category { Id = 2, Name = "Autobiographies"},
+    //        new Category { Id = 3, Name = "Sport"}
+    //    ];
 
     public static void MapCategoryEndpoints(this IEndpointRouteBuilder app)
     {
@@ -41,30 +43,32 @@ public static class CategoriesEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<Results<CreatedAtRoute<Category>,ProblemHttpResult>> Create(Category category)
+    private static async Task<Results<CreatedAtRoute<Category>, ProblemHttpResult>> Create(Category category, LibraryDbContext dbContext)
     {
-        if(string.IsNullOrWhiteSpace(category.Name))
+        if (string.IsNullOrWhiteSpace(category.Name))
         {
             return TypedResults.Problem(
                 detail: "The category name cannot be blank",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        if(_categories.Any(existingCategory => existingCategory.Id == category.Id))
+        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Id == category.Id))
         {
             return TypedResults.Problem(
                 detail: $"A category with Id {category.Id} already exists.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        if (_categories.Any(existingCategory => existingCategory.Name == category.Name))
+        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == category.Name))
         {
             return TypedResults.Problem(
                 detail: $"A category with Name {category.Name} already exists.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        _categories.Add(category);
+        await dbContext.Categories.AddAsync(category);
+
+        await dbContext.SaveChangesAsync();
 
         return TypedResults.CreatedAtRoute(
             category,
@@ -72,16 +76,16 @@ public static class CategoriesEndpoints
             new { id = category.Id });
     }
 
-    private static async Task<Ok<List<Category>>> GetAll()
+    private static async Task<Ok<List<Category>>> GetAll(LibraryDbContext dbContext)
     {
-        var categories = _categories;
+        var categories = await dbContext.Categories.ToListAsync();
 
         return TypedResults.Ok(categories);
     }
 
-    private static async Task<Results<Ok<Category>,ProblemHttpResult>> GetById(int id)
+    private static async Task<Results<Ok<Category>, ProblemHttpResult>> GetById(int id, LibraryDbContext dbContext)
     {
-        var category = _categories.FirstOrDefault(category => category.Id == id);
+        var category = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == id);
 
         if (category is null)
         {
@@ -93,7 +97,7 @@ public static class CategoriesEndpoints
         return TypedResults.Ok(category);
     }
 
-    private static async Task<Results<Ok<Category>, ProblemHttpResult>> Update(int id, Category updatedCategory) 
+    private static async Task<Results<Ok<Category>, ProblemHttpResult>> Update(int id, Category updatedCategory, LibraryDbContext dbContext)
     {
         if (string.IsNullOrWhiteSpace(updatedCategory.Name))
         {
@@ -102,16 +106,16 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var existingCategory = _categories.FirstOrDefault(category => category.Id == id);
+        var existingCategory = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == id);
 
-        if (existingCategory is null) 
+        if (existingCategory is null)
         {
             return TypedResults.Problem(
                 detail: $"A category with id {id} could not be found.",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        if (_categories.Any(existingCategory => existingCategory.Name == updatedCategory.Name))
+        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == updatedCategory.Name))
         {
             return TypedResults.Problem(
                 detail: $"A category with Name {updatedCategory.Name} already exists.",
@@ -120,12 +124,14 @@ public static class CategoriesEndpoints
 
         existingCategory.Name = updatedCategory.Name;
 
+        await dbContext.SaveChangesAsync();
+
         return TypedResults.Ok(existingCategory);
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Delete(int id)
+    private static async Task<Results<NoContent, ProblemHttpResult>> Delete(int id, LibraryDbContext dbContext)
     {
-        var categoryToDelete = _categories.FirstOrDefault(category => category.Id == id);
+        var categoryToDelete = await dbContext.Categories.FindAsync(id);
 
         if (categoryToDelete is null)
         {
@@ -134,7 +140,9 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        _categories.Remove(categoryToDelete);
+        dbContext.Categories.Remove(categoryToDelete);
+
+        await dbContext.SaveChangesAsync();
 
         return TypedResults.NoContent();
     }
