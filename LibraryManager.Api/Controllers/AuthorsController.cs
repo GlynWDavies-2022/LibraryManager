@@ -1,4 +1,5 @@
 ﻿using LibraryManager.Api.DataAccess;
+using LibraryManager.Api.DTO.Authors;
 using LibraryManager.Api.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,12 +11,12 @@ namespace LibraryManager.Api.Controllers;
 public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
 {
     [HttpPost]
-    [ProducesResponseType(typeof(Author), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<Author>> Create(Author author)
+    public async Task<ActionResult<ReadAuthorDto>> Create(CreateAuthorDto createAuthorDto)
     {
-        if(string.IsNullOrWhiteSpace(author.FirstName))
+        if (string.IsNullOrWhiteSpace(createAuthorDto.FirstName))
         {
             return Problem
             (
@@ -24,7 +25,7 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        if (string.IsNullOrWhiteSpace(author.LastName))
+        if (string.IsNullOrWhiteSpace(createAuthorDto.LastName))
         {
             return Problem
             (
@@ -33,26 +34,48 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        await dbContext.Authors.AddAsync(author);
+        var author = new Author
+        {
+            FirstName = createAuthorDto.FirstName,
+            LastName = createAuthorDto.LastName,
+            YearOfBirth = createAuthorDto.YearOfBirth
+        };
 
+        await dbContext.Authors.AddAsync(author);
         await dbContext.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetById), new { id = author.Id }, author);
+        var readAuthorDto = new ReadAuthorDto
+        {
+            Id = author.Id,
+            FirstName = author.FirstName,
+            LastName = author.LastName,
+            YearOfBirth = author.YearOfBirth
+        };
+
+        return CreatedAtAction(nameof(GetById), new { id = author.Id }, readAuthorDto);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<Author>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<Author>>> GetAll()
+    [ProducesResponseType(typeof(List<ReadAuthorDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ReadAuthorDto>>> GetAll()
     {
         var authors = await dbContext.Authors.ToListAsync();
 
-        return Ok(authors);
+        var readAuthorsDto = authors.Select(author => new ReadAuthorDto
+        {
+            Id = author.Id,
+            FirstName = author.FirstName,
+            LastName = author.LastName,
+            YearOfBirth = author.YearOfBirth
+        }).ToList();
+
+        return Ok(readAuthorsDto);
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(Author), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<Author>> GetById(int id)
+    public async Task<ActionResult<ReadAuthorDto>> GetById(int id)
     {
         var author = await dbContext.Authors.FindAsync(id);
 
@@ -65,16 +88,24 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        return Ok(author);
+        var readAuthorDto = new ReadAuthorDto
+        {
+            Id = author.Id,
+            FirstName = author.FirstName,
+            LastName = author.LastName,
+            YearOfBirth = author.YearOfBirth
+        };
+
+        return Ok(readAuthorDto);
     }
 
     [HttpPut("{id:int}")]
-    [ProducesResponseType(typeof(Author), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<Author>> Update(int id, Author author)
+    public async Task<ActionResult<ReadAuthorDto>> Update(int id, UpdateAuthorDto updateAuthorDto)
     {
-        if (string.IsNullOrWhiteSpace(author.FirstName))
+        if (string.IsNullOrWhiteSpace(updateAuthorDto.FirstName))
         {
             return Problem
             (
@@ -83,7 +114,7 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        if (string.IsNullOrWhiteSpace(author.LastName))
+        if (string.IsNullOrWhiteSpace(updateAuthorDto.LastName))
         {
             return Problem
             (
@@ -103,13 +134,21 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        existingAuthor.FirstName = author.FirstName;
-        existingAuthor.LastName = author.LastName;
-        existingAuthor.YearOfBirth = author.YearOfBirth;
+        existingAuthor.FirstName = updateAuthorDto.FirstName;
+        existingAuthor.LastName = updateAuthorDto.LastName;
+        existingAuthor.YearOfBirth = updateAuthorDto.YearOfBirth;
 
         await dbContext.SaveChangesAsync();
 
-        return Ok(existingAuthor);
+        var readAuthorDto = new ReadAuthorDto
+        {
+            Id = existingAuthor.Id,
+            FirstName = existingAuthor.FirstName,
+            LastName = existingAuthor.LastName,
+            YearOfBirth = existingAuthor.YearOfBirth
+        };
+
+        return Ok(readAuthorDto);
     }
 
     [HttpDelete("{id:int}")]
