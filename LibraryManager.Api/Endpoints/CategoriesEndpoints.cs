@@ -1,4 +1,5 @@
 ﻿using LibraryManager.Api.DataAccess;
+using LibraryManager.Api.DTO.Categories;
 using LibraryManager.Api.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -7,15 +8,6 @@ namespace LibraryManager.Api.Endpoints;
 
 public static class CategoriesEndpoints
 {
-    // Fake Data
-
-    // private static List<Category> _categories = 
-    //    [
-    //        new Category { Id = 1, Name = "Thrillers"},
-    //        new Category { Id = 2, Name = "Autobiographies"},
-    //        new Category { Id = 3, Name = "Sport"}
-    //    ];
-
     public static void MapCategoryEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app
@@ -43,47 +35,58 @@ public static class CategoriesEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<Results<CreatedAtRoute<Category>, ProblemHttpResult>> Create(Category category, LibraryDbContext dbContext)
+    private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto, LibraryDbContext dbContext)
     {
-        if (string.IsNullOrWhiteSpace(category.Name))
+        if (string.IsNullOrWhiteSpace(createCategoryDto.Name))
         {
             return TypedResults.Problem(
                 detail: "The category name cannot be blank",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Id == category.Id))
+        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == createCategoryDto.Name))
         {
             return TypedResults.Problem(
-                detail: $"A category with Id {category.Id} already exists.",
+                detail: $"A category with Name {createCategoryDto.Name} already exists.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == category.Name))
+        var category = new Category
         {
-            return TypedResults.Problem(
-                detail: $"A category with Name {category.Name} already exists.",
-                statusCode: StatusCodes.Status409Conflict);
-        }
+            Name = createCategoryDto.Name
+        };
 
         await dbContext.Categories.AddAsync(category);
 
         await dbContext.SaveChangesAsync();
 
+        var readCategoryDto = new ReadCategoryDto
+        {
+            Id = category.Id,
+            Name = category.Name
+        };
+
         return TypedResults.CreatedAtRoute(
-            category,
+            readCategoryDto,
             "GetCategoryById",
             new { id = category.Id });
     }
 
-    private static async Task<Ok<List<Category>>> GetAll(LibraryDbContext dbContext)
+    private static async Task<Ok<List<ReadCategoryDto>>> GetAll(LibraryDbContext dbContext)
     {
         var categories = await dbContext.Categories.ToListAsync();
 
-        return TypedResults.Ok(categories);
+        var readCategoriesDto = categories.Select(category => new ReadCategoryDto
+        {
+            Id = category.Id,
+            Name = category.Name
+        })
+        .ToList();
+
+        return TypedResults.Ok(readCategoriesDto);
     }
 
-    private static async Task<Results<Ok<Category>, ProblemHttpResult>> GetById(int id, LibraryDbContext dbContext)
+    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> GetById(int id, LibraryDbContext dbContext)
     {
         var category = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == id);
 
@@ -94,12 +97,18 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status404NotFound);
         }
 
-        return TypedResults.Ok(category);
+        var readCategoryDto = new ReadCategoryDto
+        {
+            Id = category.Id,
+            Name = category.Name
+        };
+
+        return TypedResults.Ok(readCategoryDto);
     }
 
-    private static async Task<Results<Ok<Category>, ProblemHttpResult>> Update(int id, Category updatedCategory, LibraryDbContext dbContext)
+    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> Update(int id, UpdateCategoryDto updateCategoryDto, LibraryDbContext dbContext)
     {
-        if (string.IsNullOrWhiteSpace(updatedCategory.Name))
+        if (string.IsNullOrWhiteSpace(updateCategoryDto.Name))
         {
             return TypedResults.Problem(
                 detail: "The category name cannot be blank",
@@ -115,18 +124,24 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == updatedCategory.Name))
+        if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == updateCategoryDto.Name))
         {
             return TypedResults.Problem(
-                detail: $"A category with Name {updatedCategory.Name} already exists.",
+                detail: $"A category with Name {updateCategoryDto.Name} already exists.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        existingCategory.Name = updatedCategory.Name;
+        existingCategory.Name = updateCategoryDto.Name;
 
         await dbContext.SaveChangesAsync();
 
-        return TypedResults.Ok(existingCategory);
+        var readCategoryDto = new ReadCategoryDto
+        {
+            Id = existingCategory.Id,
+            Name = existingCategory.Name
+        };
+
+        return TypedResults.Ok(readCategoryDto);
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(int id, LibraryDbContext dbContext)
@@ -169,5 +184,7 @@ public static class CategoriesEndpoints
 // Produces is specific to minimal API's. Controllers use attributes instead.
 
 // You can also return a 204 No Content from a PUT method.
+
+// It seems customary not to do a DTO for the delete operation, since it doesn't return any data.
 
 // ------------------------------------------------------------------------------------------------
