@@ -17,24 +17,6 @@ public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMa
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ReadAuthorDto>> Create(CreateAuthorDto createAuthorDto)
     {
-        if (string.IsNullOrWhiteSpace(createAuthorDto.FirstName))
-        {
-            return Problem
-            (
-                detail: "An Author cannot have a blank first name.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-
-        if (string.IsNullOrWhiteSpace(createAuthorDto.LastName))
-        {
-            return Problem
-            (
-                detail: "An Author cannot have a blank last name.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-
         var author = authorMapper.ToAuthor(createAuthorDto);
 
         await dbContext.Authors.AddAsync(author);
@@ -83,24 +65,6 @@ public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMa
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadAuthorDto>> Update(int id, UpdateAuthorDto updateAuthorDto)
     {
-        if (string.IsNullOrWhiteSpace(updateAuthorDto.FirstName))
-        {
-            return Problem
-            (
-                detail: "An Author cannot have a blank first name.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-
-        if (string.IsNullOrWhiteSpace(updateAuthorDto.LastName))
-        {
-            return Problem
-            (
-                detail: "An Author cannot have a blank last name.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-
         var existingAuthor = await dbContext.Authors.FindAsync(id);
 
         if (existingAuthor is null)
@@ -111,9 +75,6 @@ public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMa
                 statusCode: StatusCodes.Status404NotFound
             );
         }
-
-        // [N]: The existing author instance from the database is being updated in-place
-        //      without creating another object so that the EFCore tracking is unaffected
 
         authorMapper.UpdateEntity(updateAuthorDto, existingAuthor);
 
