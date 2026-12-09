@@ -1,7 +1,10 @@
-﻿using LibraryManager.Api.DataAccess;
+﻿using FluentValidation;
+using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Categories;
+using LibraryManager.Api.Extensions;
 using LibraryManager.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManager.Api.Endpoints;
@@ -35,13 +38,17 @@ public static class CategoriesEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto, LibraryDbContext dbContext, CategoryMapper categoryMapper)
+    private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto,
+                                                                                                  LibraryDbContext dbContext,
+                                                                                                  CategoryMapper categoryMapper,
+                                                                                                  IValidator<CreateCategoryDto> validator)
     {
-        if (string.IsNullOrWhiteSpace(createCategoryDto.Name))
+
+        var validationResult = await validator.ValidateAsync(createCategoryDto);
+
+        if (!validationResult.IsValid)
         {
-            return TypedResults.Problem(
-                detail: "The category name cannot be blank",
-                statusCode: StatusCodes.Status400BadRequest);
+            return validationResult.ToProblem();
         }
 
         if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == createCategoryDto.Name))
@@ -90,13 +97,17 @@ public static class CategoriesEndpoints
         return TypedResults.Ok(readCategoryDto);
     }
 
-    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> Update(int id, UpdateCategoryDto updateCategoryDto, LibraryDbContext dbContext, CategoryMapper categoryMapper)
+    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> Update(int id,
+                                                                                      UpdateCategoryDto updateCategoryDto,
+                                                                                      LibraryDbContext dbContext,
+                                                                                      CategoryMapper categoryMapper,
+                                                                                      IValidator<UpdateCategoryDto> validator)
     {
-        if (string.IsNullOrWhiteSpace(updateCategoryDto.Name))
+        var validationResult = await validator.ValidateAsync(updateCategoryDto);
+
+        if (!validationResult.IsValid)
         {
-            return TypedResults.Problem(
-                detail: "The category name cannot be blank",
-                statusCode: StatusCodes.Status400BadRequest);
+            return validationResult.ToProblem();
         }
 
         var existingCategory = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == id);

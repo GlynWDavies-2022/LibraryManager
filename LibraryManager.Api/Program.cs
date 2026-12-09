@@ -1,6 +1,9 @@
+using FluentValidation;
 using LibraryManager.Api.DataAccess;
+using LibraryManager.Api.DTO.Categories;
 using LibraryManager.Api.Endpoints;
 using LibraryManager.Api.Mapping;
+using LibraryManager.Api.Validators;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -26,8 +29,8 @@ builder.Services.AddDbContext<LibraryDbContext>(
 
 builder.Services.AddScoped<AuthorMapper>();
 builder.Services.AddScoped<CategoryMapper>();
-
-
+builder.Services.AddScoped<IValidator<CreateCategoryDto>,CreateCategoryDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateCategoryDto>,UpdateCategoryDtoValidator>();
 
 var app = builder.Build();
 
