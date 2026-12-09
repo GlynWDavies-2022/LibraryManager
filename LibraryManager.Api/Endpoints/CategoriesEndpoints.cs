@@ -1,6 +1,6 @@
 ﻿using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Categories;
-using LibraryManager.Api.Entities;
+using LibraryManager.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,7 +35,7 @@ public static class CategoriesEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto, LibraryDbContext dbContext)
+    private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto, LibraryDbContext dbContext, CategoryMapper categoryMapper)
     {
         if (string.IsNullOrWhiteSpace(createCategoryDto.Name))
         {
@@ -51,20 +51,13 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        var category = new Category
-        {
-            Name = createCategoryDto.Name
-        };
+        var category = categoryMapper.ToCategory(createCategoryDto);
 
         await dbContext.Categories.AddAsync(category);
 
         await dbContext.SaveChangesAsync();
 
-        var readCategoryDto = new ReadCategoryDto
-        {
-            Id = category.Id,
-            Name = category.Name
-        };
+        var readCategoryDto = categoryMapper.ToReadCategoryDto(category);
 
         return TypedResults.CreatedAtRoute(
             readCategoryDto,
@@ -72,21 +65,16 @@ public static class CategoriesEndpoints
             new { id = category.Id });
     }
 
-    private static async Task<Ok<List<ReadCategoryDto>>> GetAll(LibraryDbContext dbContext)
+    private static async Task<Ok<List<ReadCategoryDto>>> GetAll(LibraryDbContext dbContext, CategoryMapper categoryMapper)
     {
         var categories = await dbContext.Categories.ToListAsync();
 
-        var readCategoriesDto = categories.Select(category => new ReadCategoryDto
-        {
-            Id = category.Id,
-            Name = category.Name
-        })
-        .ToList();
+        var readCategoriesDto = categories.Select(category => categoryMapper.ToReadCategoryDto(category)).ToList();
 
         return TypedResults.Ok(readCategoriesDto);
     }
 
-    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> GetById(int id, LibraryDbContext dbContext)
+    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> GetById(int id, LibraryDbContext dbContext, CategoryMapper categoryMapper)
     {
         var category = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == id);
 
@@ -97,16 +85,12 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status404NotFound);
         }
 
-        var readCategoryDto = new ReadCategoryDto
-        {
-            Id = category.Id,
-            Name = category.Name
-        };
+        var readCategoryDto = categoryMapper.ToReadCategoryDto(category);
 
         return TypedResults.Ok(readCategoryDto);
     }
 
-    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> Update(int id, UpdateCategoryDto updateCategoryDto, LibraryDbContext dbContext)
+    private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> Update(int id, UpdateCategoryDto updateCategoryDto, LibraryDbContext dbContext, CategoryMapper categoryMapper)
     {
         if (string.IsNullOrWhiteSpace(updateCategoryDto.Name))
         {
@@ -131,15 +115,11 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        existingCategory.Name = updateCategoryDto.Name;
+        categoryMapper.UpdateEntity(updateCategoryDto, existingCategory);
 
         await dbContext.SaveChangesAsync();
 
-        var readCategoryDto = new ReadCategoryDto
-        {
-            Id = existingCategory.Id,
-            Name = existingCategory.Name
-        };
+        var readCategoryDto = categoryMapper.ToReadCategoryDto(existingCategory);
 
         return TypedResults.Ok(readCategoryDto);
     }

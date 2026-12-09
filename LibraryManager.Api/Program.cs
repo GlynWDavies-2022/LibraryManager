@@ -1,5 +1,6 @@
 using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.Endpoints;
+using LibraryManager.Api.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -22,6 +23,11 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddDbContext<LibraryDbContext>(
     options => options.UseNpgsql(
         builder.Configuration.GetConnectionString("LibraryDb")));
+
+builder.Services.AddScoped<AuthorMapper>();
+builder.Services.AddScoped<CategoryMapper>();
+
+
 
 var app = builder.Build();
 

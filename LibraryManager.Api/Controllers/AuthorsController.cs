@@ -1,6 +1,7 @@
 ﻿using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Authors;
 using LibraryManager.Api.Entities;
+using LibraryManager.Api.Mapping;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ namespace LibraryManager.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
+public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMapper) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status201Created)]
@@ -34,23 +35,12 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        var author = new Author
-        {
-            FirstName = createAuthorDto.FirstName,
-            LastName = createAuthorDto.LastName,
-            YearOfBirth = createAuthorDto.YearOfBirth
-        };
+        var author = authorMapper.ToAuthor(createAuthorDto);
 
         await dbContext.Authors.AddAsync(author);
         await dbContext.SaveChangesAsync();
 
-        var readAuthorDto = new ReadAuthorDto
-        {
-            Id = author.Id,
-            FirstName = author.FirstName,
-            LastName = author.LastName,
-            YearOfBirth = author.YearOfBirth
-        };
+        var readAuthorDto = authorMapper.ToReadAuthorDto(author);
 
         return CreatedAtAction(nameof(GetById), new { id = author.Id }, readAuthorDto);
     }
@@ -61,13 +51,7 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
     {
         var authors = await dbContext.Authors.ToListAsync();
 
-        var readAuthorsDto = authors.Select(author => new ReadAuthorDto
-        {
-            Id = author.Id,
-            FirstName = author.FirstName,
-            LastName = author.LastName,
-            YearOfBirth = author.YearOfBirth
-        }).ToList();
+        var readAuthorsDto = authors.Select(author => authorMapper.ToReadAuthorDto(author)).ToList();
 
         return Ok(readAuthorsDto);
     }
@@ -88,13 +72,7 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        var readAuthorDto = new ReadAuthorDto
-        {
-            Id = author.Id,
-            FirstName = author.FirstName,
-            LastName = author.LastName,
-            YearOfBirth = author.YearOfBirth
-        };
+        var readAuthorDto = authorMapper.ToReadAuthorDto(author);
 
         return Ok(readAuthorDto);
     }
@@ -134,19 +112,14 @@ public class AuthorsController(LibraryDbContext dbContext) : ControllerBase
             );
         }
 
-        existingAuthor.FirstName = updateAuthorDto.FirstName;
-        existingAuthor.LastName = updateAuthorDto.LastName;
-        existingAuthor.YearOfBirth = updateAuthorDto.YearOfBirth;
+        // [N]: The existing author instance from the database is being updated in-place
+        //      without creating another object so that the EFCore tracking is unaffected
+
+        authorMapper.UpdateEntity(updateAuthorDto, existingAuthor);
 
         await dbContext.SaveChangesAsync();
 
-        var readAuthorDto = new ReadAuthorDto
-        {
-            Id = existingAuthor.Id,
-            FirstName = existingAuthor.FirstName,
-            LastName = existingAuthor.LastName,
-            YearOfBirth = existingAuthor.YearOfBirth
-        };
+        var readAuthorDto = authorMapper.ToReadAuthorDto(existingAuthor);
 
         return Ok(readAuthorDto);
     }
