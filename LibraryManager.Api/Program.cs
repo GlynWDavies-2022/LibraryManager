@@ -3,6 +3,7 @@ using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Categories;
 using LibraryManager.Api.Endpoints;
 using LibraryManager.Api.Mapping;
+using LibraryManager.Api.Middleware;
 using LibraryManager.Api.Validators;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -57,7 +58,7 @@ app.UseHttpsRedirection();
 // ------------------------------------------------------------------------------------------------
 // Custom Middleware
 // ------------------------------------------------------------------------------------------------
-// Example
+// Example - Inline Version
 // ------------------------------------------------------------------------------------------------
 
 // app.Use(async (context, next) =>
@@ -73,18 +74,24 @@ app.UseHttpsRedirection();
 //        return Task.CompletedTask;
 //    });
 
-    // if(!context.Request.Headers.ContainsKey("X-Api-Key"))
-    // {
-    //    context.Response.StatusCode = 401;
+// if(!context.Request.Headers.ContainsKey("X-Api-Key"))
+// {
+//    context.Response.StatusCode = 401;
 
-    //    await context.Response.WriteAsync("Missing API key!");
+//    await context.Response.WriteAsync("Missing API key!");
 
-    //    return;
-    // }
+//    return;
+// }
 
-    // await next(context);
+// await next(context);
 
 // });
+
+// ------------------------------------------------------------------------------------------------
+// Example - External Version
+// ------------------------------------------------------------------------------------------------
+
+app.UseMiddleware<RequestTimingMiddleware>();
 
 // Endpoint registration runs at the end of the pipeline after all middleware has run
 
