@@ -2,6 +2,7 @@
 using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Categories;
 using LibraryManager.Api.Extensions;
+using LibraryManager.Api.Filters;
 using LibraryManager.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -20,21 +21,7 @@ public static class CategoriesEndpoints
         // Endpoint Registration
 
         group.MapPost("/", Create)
-            .AddEndpointFilter(async (context,next) =>
-                {
-                    var dto = context.Arguments.OfType<CreateCategoryDto>().FirstOrDefault();
-
-                    var validator = context.HttpContext.RequestServices.GetRequiredService<IValidator<CreateCategoryDto>>();
-
-                    var validationResult = await validator.ValidateAsync(dto);
-
-                    if(!validationResult.IsValid)
-                    {
-                        return Results.ValidationProblem(validationResult.ToDictionary());
-                    }
-
-                    return await next(context);
-                })
+            .AddEndpointFilter<ValidationFilter<CreateCategoryDto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -45,6 +32,7 @@ public static class CategoriesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPut("/{id:int}", Update)
+            .AddEndpointFilter<ValidationFilter<UpdateCategoryDto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -56,15 +44,7 @@ public static class CategoriesEndpoints
     private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto,
                                                                                                   LibraryDbContext dbContext,
                                                                                                   CategoryMapper categoryMapper)
-                                                                                                  // IValidator<CreateCategoryDto> validator)
     {
-
-        // var validationResult = await validator.ValidateAsync(createCategoryDto);
-
-        // if (!validationResult.IsValid)
-        // {
-        //    return validationResult.ToProblem();
-        // }
 
         if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == createCategoryDto.Name))
         {
@@ -115,16 +95,8 @@ public static class CategoriesEndpoints
     private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> Update(int id,
                                                                                       UpdateCategoryDto updateCategoryDto,
                                                                                       LibraryDbContext dbContext,
-                                                                                      CategoryMapper categoryMapper,
-                                                                                      IValidator<UpdateCategoryDto> validator)
+                                                                                      CategoryMapper categoryMapper)
     {
-        var validationResult = await validator.ValidateAsync(updateCategoryDto);
-
-        if (!validationResult.IsValid)
-        {
-            return validationResult.ToProblem();
-        }
-
         var existingCategory = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == id);
 
         if (existingCategory is null)
