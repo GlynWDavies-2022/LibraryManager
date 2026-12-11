@@ -17,6 +17,12 @@ public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMa
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ReadAuthorDto>> Create(CreateAuthorDto createAuthorDto)
     {
+        // -----------------------------------------------------------------------------------------------------------------
+        // The HttpContext object gives us access to the request and response
+        // -----------------------------------------------------------------------------------------------------------------
+
+        var httpContext = HttpContext;
+
         var author = authorMapper.ToAuthor(createAuthorDto);
 
         await dbContext.Authors.AddAsync(author);

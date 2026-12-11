@@ -6,6 +6,7 @@ using LibraryManager.Api.Mapping;
 using LibraryManager.Api.Validators;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using System.Diagnostics;
 
 // ------------------------------------------------------------------------------------------------
 // Application Entry Point
@@ -32,11 +33,15 @@ builder.Services.AddScoped<CategoryMapper>();
 builder.Services.AddScoped<IValidator<CreateCategoryDto>,CreateCategoryDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateCategoryDto>,UpdateCategoryDtoValidator>();
 
+// Everything before this line is service registration
+
 var app = builder.Build();
 
 // ------------------------------------------------------------------------------------------------
 // Http Request Pipeline
 // ------------------------------------------------------------------------------------------------
+
+// Order is important!
 
 if (app.Environment.IsDevelopment())
 {
@@ -49,10 +54,54 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// ------------------------------------------------------------------------------------------------
+// Custom Middleware
+// ------------------------------------------------------------------------------------------------
+// Example
+// ------------------------------------------------------------------------------------------------
+
+// app.Use(async (context, next) =>
+// {
+//    var stopwatch = Stopwatch.StartNew();
+
+//    context.Response.OnStarting(() =>
+//    {
+//        stopwatch.Stop();
+
+//        context.Response.Headers["X-Response-Time"] = stopwatch.ElapsedMilliseconds.ToString();
+
+//        return Task.CompletedTask;
+//    });
+
+    // if(!context.Request.Headers.ContainsKey("X-Api-Key"))
+    // {
+    //    context.Response.StatusCode = 401;
+
+    //    await context.Response.WriteAsync("Missing API key!");
+
+    //    return;
+    // }
+
+    // await next(context);
+
+// });
+
+// Endpoint registration runs at the end of the pipeline after all middleware has run
+
 app.MapControllers();
 
 app.MapCategoryEndpoints();
 
 app.Run();
+
+// ------------------------------------------------------------------------------------------------
+// Notes
+// ------------------------------------------------------------------------------------------------
+
+// Order:
+//     1. Service registration
+//     2. App building
+//     3. Middleware registration
+//     4. Endpoint registration
 
 // ------------------------------------------------------------------------------------------------
