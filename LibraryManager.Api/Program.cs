@@ -2,6 +2,7 @@ using FluentValidation;
 using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Categories;
 using LibraryManager.Api.Endpoints;
+using LibraryManager.Api.Filters;
 using LibraryManager.Api.Mapping;
 using LibraryManager.Api.Middleware;
 using LibraryManager.Api.Validators;
@@ -36,6 +37,8 @@ builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValid
 builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddScoped<LogActionFilter>();
 
 // Everything before this line is service registration
 
