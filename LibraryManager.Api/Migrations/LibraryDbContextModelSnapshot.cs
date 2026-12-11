@@ -15,7 +15,7 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208074027_InitialCreate";
+    public override string LastMigrationId => "20261211134938_AddBookEntity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -25,6 +25,21 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("AuthorBook", b =>
+            {
+                b.Property<int>("AuthorsId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BooksId")
+                    .HasColumnType("integer");
+
+                b.HasKey("AuthorsId", "BooksId");
+
+                b.HasIndex("BooksId");
+
+                b.ToTable("AuthorBook");
+            });
 
         modelBuilder.Entity("LibraryManager.Api.Entities.Author", b =>
             {
@@ -50,6 +65,34 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Authors");
             });
 
+        modelBuilder.Entity("LibraryManager.Api.Entities.Book", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("AvailableCopies")
+                    .HasColumnType("integer");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("TotalCopies")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("Books");
+            });
+
         modelBuilder.Entity("LibraryManager.Api.Entities.Category", b =>
             {
                 var id = b.Property<int>("Id")
@@ -65,6 +108,32 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Categories");
+            });
+
+        modelBuilder.Entity("AuthorBook", b =>
+            {
+                b.HasOne("LibraryManager.Api.Entities.Author", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorsId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("LibraryManager.Api.Entities.Book", null)
+                    .WithMany()
+                    .HasForeignKey("BooksId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("LibraryManager.Api.Entities.Book", b =>
+            {
+                b.HasOne("LibraryManager.Api.Entities.Category", "Category")
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Category");
             });
 #pragma warning restore 612, 618
     }

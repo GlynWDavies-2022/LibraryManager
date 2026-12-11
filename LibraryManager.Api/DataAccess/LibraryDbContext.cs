@@ -9,5 +9,6 @@ public class LibraryDbContext : DbContext
     { }
 
     public DbSet<Author> Authors => Set<Author>();
+    public DbSet<Book> Books { get; set; }
     public DbSet<Category> Categories => Set<Category>();
 }
