@@ -20,6 +20,21 @@ public static class CategoriesEndpoints
         // Endpoint Registration
 
         group.MapPost("/", Create)
+            .AddEndpointFilter(async (context,next) =>
+                {
+                    var dto = context.Arguments.OfType<CreateCategoryDto>().FirstOrDefault();
+
+                    var validator = context.HttpContext.RequestServices.GetRequiredService<IValidator<CreateCategoryDto>>();
+
+                    var validationResult = await validator.ValidateAsync(dto);
+
+                    if(!validationResult.IsValid)
+                    {
+                        return Results.ValidationProblem(validationResult.ToDictionary());
+                    }
+
+                    return await next(context);
+                })
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -40,16 +55,16 @@ public static class CategoriesEndpoints
 
     private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>> Create(CreateCategoryDto createCategoryDto,
                                                                                                   LibraryDbContext dbContext,
-                                                                                                  CategoryMapper categoryMapper,
-                                                                                                  IValidator<CreateCategoryDto> validator)
+                                                                                                  CategoryMapper categoryMapper)
+                                                                                                  // IValidator<CreateCategoryDto> validator)
     {
 
-        var validationResult = await validator.ValidateAsync(createCategoryDto);
+        // var validationResult = await validator.ValidateAsync(createCategoryDto);
 
-        if (!validationResult.IsValid)
-        {
-            return validationResult.ToProblem();
-        }
+        // if (!validationResult.IsValid)
+        // {
+        //    return validationResult.ToProblem();
+        // }
 
         if (await dbContext.Categories.AnyAsync(existingCategory => existingCategory.Name == createCategoryDto.Name))
         {

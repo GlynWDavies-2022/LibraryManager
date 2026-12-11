@@ -7,7 +7,6 @@ using LibraryManager.Api.Middleware;
 using LibraryManager.Api.Validators;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
-using System.Diagnostics;
 
 // ------------------------------------------------------------------------------------------------
 // Application Entry Point
@@ -31,8 +30,8 @@ builder.Services.AddDbContext<LibraryDbContext>(
 
 builder.Services.AddScoped<AuthorMapper>();
 builder.Services.AddScoped<CategoryMapper>();
-builder.Services.AddScoped<IValidator<CreateCategoryDto>,CreateCategoryDtoValidator>();
-builder.Services.AddScoped<IValidator<UpdateCategoryDto>,UpdateCategoryDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateCategoryDto>, CreateCategoryDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValidator>();
 
 builder.Services.AddProblemDetails();
 
@@ -63,38 +62,6 @@ app.UseHttpsRedirection();
 
 // ------------------------------------------------------------------------------------------------
 // Custom Middleware
-// ------------------------------------------------------------------------------------------------
-// Example - Inline Version
-// ------------------------------------------------------------------------------------------------
-
-// app.Use(async (context, next) =>
-// {
-//    var stopwatch = Stopwatch.StartNew();
-
-//    context.Response.OnStarting(() =>
-//    {
-//        stopwatch.Stop();
-
-//        context.Response.Headers["X-Response-Time"] = stopwatch.ElapsedMilliseconds.ToString();
-
-//        return Task.CompletedTask;
-//    });
-
-// if(!context.Request.Headers.ContainsKey("X-Api-Key"))
-// {
-//    context.Response.StatusCode = 401;
-
-//    await context.Response.WriteAsync("Missing API key!");
-
-//    return;
-// }
-
-// await next(context);
-
-// });
-
-// ------------------------------------------------------------------------------------------------
-// Example - External Version
 // ------------------------------------------------------------------------------------------------
 
 app.UseMiddleware<RequestTimingMiddleware>();
