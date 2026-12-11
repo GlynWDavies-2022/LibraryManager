@@ -34,6 +34,10 @@ builder.Services.AddScoped<CategoryMapper>();
 builder.Services.AddScoped<IValidator<CreateCategoryDto>,CreateCategoryDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateCategoryDto>,UpdateCategoryDtoValidator>();
 
+builder.Services.AddProblemDetails();
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 // Everything before this line is service registration
 
 var app = builder.Build();
@@ -43,6 +47,8 @@ var app = builder.Build();
 // ------------------------------------------------------------------------------------------------
 
 // Order is important!
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
