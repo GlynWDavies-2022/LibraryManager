@@ -1,4 +1,6 @@
 ﻿using LibraryManager.Api.DataAccess;
+using LibraryManager.Api.DTO.Books;
+using LibraryManager.Api.Mapping;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +16,17 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ReadBookDto>> Create(CreateBookDto createBookDto)
     {
+        var doesCategoryExist = await dbContext.Categories.AnyAsync(
+            category => category.Id == createBookDto.CategoryId
+        );
+
+        if(!doesCategoryExist)
+        {
+            return Problem(
+                detail: $"Category with Id {createBookDto.CategoryId} does not exist.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         // -----------------------------------------------------------------------------------------------------------------
         // The HttpContext object gives us access to the request and response
         // -----------------------------------------------------------------------------------------------------------------
@@ -22,7 +35,10 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
 
         var book = bookMapper.ToBook(createBookDto);
 
+        book.AvailableCopies = book.TotalCopies;
+
         await dbContext.Books.AddAsync(book);
+
         await dbContext.SaveChangesAsync();
 
         var readBookDto = bookMapper.ToReadBookDto(book);

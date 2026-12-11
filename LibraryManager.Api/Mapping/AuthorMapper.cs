@@ -8,9 +8,13 @@ namespace LibraryManager.Api.Mapping;
 public partial class AuthorMapper
 {
     [MapperIgnoreTarget(nameof(Author.Id))]
+    [MapperIgnoreTarget(nameof(Author.Books))]
     public partial Author ToAuthor(CreateAuthorDto source);
+
+    [MapperIgnoreSource(nameof(Author.Books))]
     public partial ReadAuthorDto ToReadAuthorDto(Author source);
 
     [MapperIgnoreTarget(nameof(Author.Id))]
+    [MapperIgnoreTarget(nameof(Author.Books))]
     public partial void UpdateEntity(UpdateAuthorDto source, Author target);
 }
