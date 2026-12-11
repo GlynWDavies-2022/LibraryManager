@@ -1,7 +1,6 @@
 ﻿using LibraryManager.Api.DTO.Authors;
 using LibraryManager.Api.Entities;
 using Riok.Mapperly.Abstractions;
-using System.Security;
 
 namespace LibraryManager.Api.Mapping;
 

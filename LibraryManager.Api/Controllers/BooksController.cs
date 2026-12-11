@@ -1,0 +1,112 @@
+﻿using LibraryManager.Api.DataAccess;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryManager.Api.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType(typeof(ReadBookDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ReadBookDto>> Create(CreateBookDto createBookDto)
+    {
+        // -----------------------------------------------------------------------------------------------------------------
+        // The HttpContext object gives us access to the request and response
+        // -----------------------------------------------------------------------------------------------------------------
+
+        var httpContext = HttpContext;
+
+        var book = bookMapper.ToBook(createBookDto);
+
+        await dbContext.Books.AddAsync(book);
+        await dbContext.SaveChangesAsync();
+
+        var readBookDto = bookMapper.ToReadBookDto(book);
+
+        return CreatedAtAction(nameof(GetById), new { id = book.Id }, readBookDto);
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(List<ReadBookDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ReadBookDto>>> GetAll()
+    {
+        var books = await dbContext.Books.ToListAsync();
+
+        var readBooksDto = books.Select(book => bookMapper.ToReadBookDto(book)).ToList();
+
+        return Ok(readBooksDto);
+    }
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(ReadBookDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReadBookDto>> GetById(int id)
+    {
+        var book = await dbContext.Books.FindAsync(id);
+
+        if (book is null)
+        {
+            return Problem
+            (
+                detail: $"An Book with id {id} could not be found.",
+                statusCode: StatusCodes.Status404NotFound
+            );
+        }
+
+        var readBookDto = bookMapper.ToReadBookDto(book);
+
+        return Ok(readBookDto);
+    }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(ReadBookDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReadBookDto>> Update(int id, UpdateBookDto updateBookDto)
+    {
+        var existingBook = await dbContext.Books.FindAsync(id);
+
+        if (existingBook is null)
+        {
+            return Problem
+            (
+                detail: $"An Book with id {id} could not be found.",
+                statusCode: StatusCodes.Status404NotFound
+            );
+        }
+
+        bookMapper.UpdateEntity(updateBookDto, existingBook);
+
+        await dbContext.SaveChangesAsync();
+
+        var readBookDto = bookMapper.ToReadBookDto(existingBook);
+
+        return Ok(readBookDto);
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var book = await dbContext.Books.FindAsync(id);
+
+        if (book is null)
+        {
+            return Problem
+            (
+                detail: $"An Book with id {id} could not be found.",
+                statusCode: StatusCodes.Status404NotFound
+            );
+        }
+
+        dbContext.Books.Remove(book);
+        await dbContext.SaveChangesAsync();
+
+        return NoContent();
+    }
+}

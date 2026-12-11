@@ -1,0 +1,9 @@
+﻿namespace LibraryManager.Api.DTO.Books;
+
+public class ReadBookDto
+{
+    public required int Id { get; init; }
+    public required string Title { get; init; }
+    public required int AvailableCopies { get; init; }
+    public required int TotalCopies { get; init; }
+}

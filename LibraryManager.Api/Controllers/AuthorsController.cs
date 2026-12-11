@@ -1,6 +1,5 @@
 ﻿using LibraryManager.Api.DataAccess;
 using LibraryManager.Api.DTO.Authors;
-using LibraryManager.Api.Entities;
 using LibraryManager.Api.Filters;
 using LibraryManager.Api.Mapping;
 using Microsoft.AspNetCore.Mvc;
