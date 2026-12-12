@@ -25,9 +25,16 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        // -----------------------------------------------------------------------------------------------------------------
-        // The HttpContext object gives us access to the request and response
-        // -----------------------------------------------------------------------------------------------------------------
+        var authors = await dbContext.Authors
+            .Where(author => createBookDto.AuthorIds.Contains(author.Id))
+            .ToListAsync();
+
+        if(authors.Count != createBookDto.AuthorIds.Count)
+        {
+            return Problem(
+                detail: "One or more of the provided author ids is not valid.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
 
         var httpContext = HttpContext;
 
@@ -36,6 +43,8 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
         book.AvailableCopies = book.TotalCopies;
 
         book.Category = category;
+
+        book.Authors = authors;
 
         await dbContext.Books.AddAsync(book);
 
@@ -52,6 +61,7 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     {
         var books = await dbContext.Books
             .Include(book => book.Category)
+            .Include(book => book.Authors)
             .ToListAsync();
 
         var readBooksDto = books.Select(book => bookMapper.ToReadBookDto(book)).ToList();
@@ -66,6 +76,7 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     {
         var book = await dbContext.Books
             .Include(book => book.Category)
+            .Include(book => book.Authors)
             .FirstOrDefaultAsync(book => book.Id == id);
 
         if (book is null)
