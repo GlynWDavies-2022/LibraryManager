@@ -16,11 +16,9 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ReadBookDto>> Create(CreateBookDto createBookDto)
     {
-        var doesCategoryExist = await dbContext.Categories.AnyAsync(
-            category => category.Id == createBookDto.CategoryId
-        );
+        var category = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == createBookDto.CategoryId);
 
-        if(!doesCategoryExist)
+        if(category is null)
         {
             return Problem(
                 detail: $"Category with Id {createBookDto.CategoryId} does not exist.",
@@ -37,6 +35,8 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
 
         book.AvailableCopies = book.TotalCopies;
 
+        book.Category = category;
+
         await dbContext.Books.AddAsync(book);
 
         await dbContext.SaveChangesAsync();
@@ -50,7 +50,9 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     [ProducesResponseType(typeof(List<ReadBookDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ReadBookDto>>> GetAll()
     {
-        var books = await dbContext.Books.ToListAsync();
+        var books = await dbContext.Books
+            .Include(book => book.Category)
+            .ToListAsync();
 
         var readBooksDto = books.Select(book => bookMapper.ToReadBookDto(book)).ToList();
 
@@ -62,7 +64,9 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadBookDto>> GetById(int id)
     {
-        var book = await dbContext.Books.FindAsync(id);
+        var book = await dbContext.Books
+            .Include(book => book.Category)
+            .FirstOrDefaultAsync(book => book.Id == id);
 
         if (book is null)
         {

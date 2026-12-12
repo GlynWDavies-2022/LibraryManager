@@ -4,7 +4,7 @@ using Riok.Mapperly.Abstractions;
 
 namespace LibraryManager.Api.Mapping;
 
-[Mapper]
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public partial class BookMapper
 {
     [MapperIgnoreTarget(nameof(Book.Id))]
@@ -13,9 +13,6 @@ public partial class BookMapper
     [MapperIgnoreTarget(nameof(Book.Authors))]
     public partial Book ToBook(CreateBookDto source);
 
-    [MapperIgnoreSource(nameof(Book.CategoryId))]
-    [MapperIgnoreSource(nameof(Book.Category))]
-    [MapperIgnoreSource(nameof(Book.Authors))]
     public partial ReadBookDto ToReadBookDto(Book source);
 
     [MapperIgnoreTarget(nameof(Book.Id))]
