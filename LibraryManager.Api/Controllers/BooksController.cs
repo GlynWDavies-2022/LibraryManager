@@ -99,7 +99,30 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadBookDto>> Update(int id, UpdateBookDto updateBookDto)
     {
-        var existingBook = await dbContext.Books.FindAsync(id);
+
+        var category = await dbContext.Categories.FirstOrDefaultAsync(category => category.Id == updateBookDto.CategoryId);
+
+        if (category is null)
+        {
+            return Problem(
+                detail: $"Category with Id {updateBookDto.CategoryId} does not exist.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var authors = await dbContext.Authors
+            .Where(author => updateBookDto.AuthorIds.Contains(author.Id))
+            .ToListAsync();
+
+        if (authors.Count != updateBookDto.AuthorIds.Count)
+        {
+            return Problem(
+                detail: "One or more of the provided author ids is not valid.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var existingBook = await dbContext.Books
+            .Include(book => book.Authors)
+            .FirstOrDefaultAsync(book => book.Id == id);
 
         if (existingBook is null)
         {
@@ -111,6 +134,10 @@ public class BooksController(LibraryDbContext dbContext, BookMapper bookMapper) 
         }
 
         bookMapper.UpdateEntity(updateBookDto, existingBook);
+
+        existingBook.Category = category;
+
+        existingBook.Authors = authors;
 
         await dbContext.SaveChangesAsync();
 
