@@ -11,7 +11,6 @@ public partial class AuthorMapper
     [MapperIgnoreTarget(nameof(Author.Books))]
     public partial Author ToAuthor(CreateAuthorDto source);
 
-    [MapperIgnoreSource(nameof(Author.Books))]
     public partial ReadAuthorDto ToReadAuthorDto(Author source);
 
     [MapperIgnoreTarget(nameof(Author.Id))]

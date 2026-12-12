@@ -38,7 +38,9 @@ public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMa
     [ProducesResponseType(typeof(List<ReadAuthorDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ReadAuthorDto>>> GetAll()
     {
-        var authors = await dbContext.Authors.ToListAsync();
+        var authors = await dbContext.Authors
+            .Include(author => author.Books)
+            .ToListAsync();
 
         var readAuthorsDto = authors.Select(author => authorMapper.ToReadAuthorDto(author)).ToList();
 
@@ -50,7 +52,9 @@ public class AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMa
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadAuthorDto>> GetById(int id)
     {
-        var author = await dbContext.Authors.FindAsync(id);
+        var author = await dbContext.Authors
+            .Include(author => author.Books)
+            .FirstOrDefaultAsync(author => author.Id == id);
 
         if (author is null)
         {
